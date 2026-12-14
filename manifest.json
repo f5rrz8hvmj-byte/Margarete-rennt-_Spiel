@@ -1,0 +1,17 @@
+{
+  "name": "Margarete rennt",
+  "short_name": "Margarete",
+  "description": "Fröhliches Spielplatz-Rennspiel für Groß und Klein",
+  "lang": "de",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#95BCB6",
+  "theme_color": "#95BCB6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
