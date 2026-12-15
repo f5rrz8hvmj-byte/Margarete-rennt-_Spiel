@@ -1,7 +1,7 @@
 // Service Worker: hält das Spiel offline bereit.
 // CACHE setzt werkzeuge/bauen.js aus einem Inhalts-Hash: Jede Änderung am Spiel ergibt einen neuen Namen,
 // dann lädt das iPhone die neue Fassung und alte Caches werden gelöscht.
-const CACHE = 'margarete-6edda638daee';
+const CACHE = 'margarete-9397e879d8ec';
 const FILES = ['./index.html', './manifest.json', './icons/icon.svg',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 const PAGE_WAIT = 3000;   // so lange wartet ein Seitenaufruf aufs Netz, danach kommt die gespeicherte Seite

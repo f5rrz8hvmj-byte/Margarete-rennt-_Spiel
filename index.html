@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q5OkJtIziW9HnSA7E7k+2bF37FARjcfGil69BOpRd5E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zdTgrvMTk1Q4XcqNGykw37TF+pMN+WnYmHzYkwrhF1c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Margarete rennt!</title>
 <meta name="claude:search" content="Margarete rennt! ist ein fröhliches Endlos-Laufspiel für Kinder im Querformat: Ein Mädchen läuft durch wechselnde Welten bei Tag und Nacht, springt und rollt über Hindernisse, reitet auf einer Katze oder fliegt mit Flügeln. Vor jeder Belohnung kommen kurze Rechenaufgaben mit Bildhilfen wie Zwanzigerfeld, Zahlenstrahl und Wippe. Gezeichnet im Mid-Century-Stil mit Papierstruktur, gedeckten Farben und eigener Musik; ein Endless Runner und Mathe-Lernspiel für die Klassen 1 und 2.">
@@ -3265,7 +3265,7 @@ function newGame(mode) {
     combo: 0, stars: 0, invul: 0, balloon: 0, descend: 0, powerTimer: rand(16, 22),
     shake: 0, ts: 1, jumpBuf: 0, nextSpawn: 520, overT: 0, newRecord: false,
     cat: 0, catNext: 850, catOffered: false, scratch: 0, scratchCD: 0, grace: 0,
-    magnet: 0, nextBreather: 40, nextMile: 1000, stop: 0, hiBeaten: hi[mode] === 0, trophyT: 0, flagD: bestDist, flagPassed: false };
+    magnet: 0, nextBreather: 40, nextMile: 1000, mileD: 0, mileT: 0, mileTorn: false, kettT: 0, kettBump: 0, stop: 0, hiBeaten: hi[mode] === 0, trophyT: 0, flagD: bestDist, flagPassed: false };
   game.day0 = store.load('dayT10') / 10;                    // Tageszeit geht dort weiter, wo die letzte Runde aufgehört hat
   catGone = null; baby = null;
   Object.assign(P, { x: P.x0, y: G, vy: 0, jumps: 0, onGround: true, rollT: 0, rollEnd: 0, rolls: 0, rollQ: false, spin: 0, ouch: 0, hang: null, reck: null, salto: null, zip: null, sq: 0, senk: 0 });
@@ -3898,9 +3898,9 @@ function endGame() {
 function collect(it) {
   const g = game; it.got = true;
   if (it.type === 'star') {
-    g.combo++; gain(1, it.x, it.y); Snd.star(g.combo);
+    g.combo++; g.kettBump = 1; gain(1, it.x, it.y); Snd.star(g.combo);
     burst(it.x, it.y, 4, [INK.senf, INK.papier], 90, 'star', 3, 0);
-    if (g.combo % 10 === 0) { g.magnet = 5; burst(P.x, P.y - 40, 14, [INK.senf, INK.papier], 200, 'star', 5, 0); }
+    if (g.combo % 10 === 0) { g.magnet = 5; g.kettT = 1.2; burst(P.x, P.y - 40, 14, [INK.senf, INK.papier], 200, 'star', 5, 0); }
   } else if (it.type === 'apple') {
     gain(5, it.x, it.y); Snd.apple(); g.joyT = 1;
     iceN = Math.min(5, iceN + 1); g.iceBump = 1;
@@ -3927,7 +3927,7 @@ function stepGame(rdt) {
   g.forgive = lerp(5, 0, g.d);
   g.speed += (targetSpeed() * (g.cat > 0 ? 1.3 : 1) - g.speed) * Math.min(1, dt * 2);
   stepTut(rdt);
-  g.magnet = Math.max(0, g.magnet - dt); g.trophyT -= rdt; g.joyT = Math.max(0, (g.joyT || 0) - dt); g.lookT = Math.max(0, (g.lookT || 0) - dt); g.scratch = Math.max(0, g.scratch - dt); g.scratchCD -= dt; g.grace = Math.max(0, g.grace - dt);
+  g.magnet = Math.max(0, g.magnet - dt); g.kettT = Math.max(0, g.kettT - rdt); g.kettBump = Math.max(0, g.kettBump - rdt * 2.5); g.trophyT -= rdt; g.joyT = Math.max(0, (g.joyT || 0) - dt); g.lookT = Math.max(0, (g.lookT || 0) - dt); g.scratch = Math.max(0, g.scratch - dt); g.scratchCD -= dt; g.grace = Math.max(0, g.grace - dt);
   if (g.cat > 0) {
     g.cat -= dt;
     if (g.cat <= 0) catLeave(true);
@@ -4116,8 +4116,10 @@ function stepGame(rdt) {
   g.score = Math.floor(g.dist / 12);
   if (g.pendingMath && state === 'play') { const k = g.pendingMath; g.pendingMath = false; startMath(k, matheVor); }
   if (g.score >= g.nextMile) {
+    g.mileD = g.nextMile * 12; g.mileT = time; g.mileTorn = g.cat > 0;   // durch den Wimpelbogen: +10 Sterne; Paula reißt die Wimpel herunter
     g.nextMile += 1000; Snd.combo(); g.joyT = 1;
-    for (let i = 0; i < 9; i++) part(VW / 2 + rand(-80, 80), 40, rand(-160, 160), rand(-200, -40), 1.4, rand(3, 5), pick([INK.tomate, INK.senf, INK.taube, INK.salbei, INK.rose]), 'confetti', 300, false);
+    gain(10, P.x + 10, G - 150); burst(P.x + 10, G - 150, 10, [INK.senf, INK.papier], 180, 'star', 4, 0);
+    if (g.mileTorn) for (let i = 1; i < 9; i++) part(P.x + 10 + (i - 4.5) * 13.8, G - 136 + Math.abs(i - 4.5) * 2, rand(-60, 60), rand(-140, -20), 1.6, rand(4, 6), WIMPEL[i % 5], 'confetti', 300);
   }
   if (!g.hiBeaten && g.score > hi[g.mode]) {
     g.hiBeaten = true; g.trophyT = 2.5; g.joyT = 1.4; Snd.recordNow();
@@ -4171,7 +4173,7 @@ function drawHUD() {
   // Power-up-Anzeige
   const pw = g.cat > 0 ? ['c', g.cat / 18] : g.magnet > 0 ? ['m', g.magnet / 5] : g.balloon > 0 ? ['l', g.balloon / 12] : baby && !baby.leave ? ['b', 1 - baby.t / BABY_T] : null;
   if (pw) {
-    const px = L + 22, py = T + 92;
+    const px = L + 22, py = T + 112;
     circle(px, py, 22, lasur(INK.papier, .88));
     ctx.strokeStyle = INK.senf; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(px, py, 22, -Math.PI / 2, -Math.PI / 2 + TAU * pw[1]); ctx.stroke();
     if (pw[0] === 'm') drawStar(px, py, 13, true, Math.sin(time * 6) * 0.3);
@@ -4180,6 +4182,7 @@ function drawHUD() {
     else drawWings(px + 10, py + 6, 0.45, Math.sin(time * 6) * 0.3);
   }
   drawAppleBar();
+  drawKette();
   // Punkte
   { const n = String(g.score).length, pw = Math.max(70, n * 18 + 34);
     ctx.fillStyle = lasur(INK.papier, .88); rr(VW / 2 - pw / 2, T + 4, pw, 38, 19); ctx.fill();
@@ -4211,6 +4214,27 @@ function drawAppleBar() {                        // 5 Äpfel = Magdalena kommt: 
   for (let i = 0; i < 5; i++) { const on = i < n, sc = on && i === n - 1 ? 1 + (g.iceBump || 0) * 0.6 : 1;
     miniApple(x0 + i * 17, y, 0.95 * sc, on); }
   if (baby && !baby.leave) for (let i = 0; i < 3; i++) { const a = time * 3 + i * 2.1; drawStar(x0 + 34 + Math.cos(a) * 46, y + Math.sin(a) * 10, 3, false); }
+}
+function drawKette() {                           // Sternenkette: 10 Sterne am Stück = Sternmagnet; ein Treffer leert sie
+  const g = game, [hx, hy] = hudStar(), y = hy + 52, x0 = hx - 24;
+  const n = g.kettT > 0 ? 10 : g.combo % 10;
+  if (g.kettT > 0) { ctx.save(); ctx.globalAlpha = (0.35 + 0.25 * Math.sin(time * 8)) * Math.min(1, g.kettT * 2); ctx.fillStyle = INK.senf; rr(x0 - 4, y - 13, 148, 26, 13); ctx.fill(); ctx.restore(); }
+  const bump = g.kettT <= 0 ? g.kettBump : 0, k = dpr * scale;
+  if (bump > 0) { kettePerlen(x0, y, n, bump); return; }                // kurz nach einem Stern: frisch zeichnen
+  const key = n + '|' + k;                                              // sonst fertiges Bild aus dem Zwischenspeicher
+  if (!kettCv) kettCv = document.createElement('canvas');
+  if (kettKey !== key) { kettKey = key; kettCv.width = Math.ceil(146 * k); kettCv.height = Math.ceil(24 * k);
+    const c = kettCv.getContext('2d'), main = ctx; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, 146, 24);
+    ctx = c; try { kettePerlen(3, 12, n, 0); } finally { ctx = main; } }
+  ctx.drawImage(kettCv, x0 - 3, y - 12, 146, 24);
+}
+let kettCv = null, kettKey = '';
+function kettePerlen(x0, y, n, bump) {
+  ctx.fillStyle = lasur(INK.papier, .88); rr(x0, y - 9, 140, 18, 9); ctx.fill();
+  ctx.strokeStyle = lasur(INK.tinte, .3); ctx.lineWidth = 1.2;
+  for (let i = 0; i < 10; i++) { const x = x0 + 11 + i * 13.2;
+    if (i < n) drawStar(x, y, 5.5 * (i === n - 1 ? 1 + bump * 0.5 : 1), false, 0);
+    else { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, TAU); ctx.stroke(); } }
 }
 function drawStarCounter() {                 // Sterne dieser Runde: Stern und Zahl (das nächste Sparziel zeigt erst der Schluss-Bildschirm)
   const g = game, [hx, hy] = hudStar(), s = String(g.shown);
@@ -6521,6 +6545,24 @@ function drawPrintFX() {
 }
 // Pigmentrand wie bei Aquarell: dunklere, leicht unruhige Kante entlang der aktuellen Form
 function paintEdge(col, w = 2.2, a = 0.35) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+const WIMPEL = [INK.tomate, INK.senf, INK.petrol, INK.rose, INK.salbei];
+function drawMile(x, zahl, since, torn) {   // Wimpelbogen alle 1000 Punkte; since = Sekunden seit dem Durchlaufen (sonst -1)
+  if (x < -90 || x > VW + 90) return;
+  const top = G - 150, L = x - 62, R = x + 62, sag = top + 34, wild = since >= 0 ? Math.max(0, 1 - since / 1.5) : 0;
+  ctx.fillStyle = lasur(SCHATTEN, .25); for (const px of [L, R]) { ctx.beginPath(); ctx.ellipse(px, G + 2, 8, 2.5, 0, 0, TAU); ctx.fill(); }
+  line(L, G, L, top, 4, INK.tinte); line(R, G, R, top, 4, INK.tinte);
+  ctx.strokeStyle = INK.tinte; ctx.lineWidth = 1.5; ctx.beginPath();
+  if (torn) { ctx.moveTo(L, top + 2); ctx.quadraticCurveTo(L + 6, top + 30, L + 2, top + 48); ctx.moveTo(R, top + 2); ctx.quadraticCurveTo(R - 6, top + 30, R - 2, top + 48); ctx.stroke(); }
+  else {
+    ctx.moveTo(L, top + 2); ctx.quadraticCurveTo(x, sag, R, top + 2); ctx.stroke();
+    for (let i = 1; i < 9; i++) { const u = i / 9, px = L + (R - L) * u, py = (1 - u) * (1 - u) * (top + 2) + 2 * (1 - u) * u * sag + u * u * (top + 2),
+      sw = Math.sin(time * (6 + wild * 10) + i) * (1.5 + wild * 5);
+      ctx.fillStyle = WIMPEL[i % 5]; ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py); ctx.lineTo(px + sw, py + 15); ctx.closePath(); ctx.fill(); }
+  }
+  circle(L, top - 3, 5, INK.senf); circle(R, top - 3, 5, INK.senf);
+  const s = String(zahl), w = 24 + s.length * 10, hop = wild * Math.abs(Math.sin(since * 9)) * 6;
+  card(x - w / 2, top - 38 - hop, w, 28, 14); txt(s, x, top - 24 - hop, 16, INK.tinte, null);
+}
 function drawFlag(x, passed) {           // Fahne an der Stelle des bisher weitesten Laufs
   if (x < -60 || x > VW + 60) return;
   ctx.fillStyle = lasur(SCHATTEN, .25); ctx.beginPath(); ctx.ellipse(x, G + 2, 10, 3, 0, 0, TAU); ctx.fill();
@@ -6558,6 +6600,9 @@ function draw() {
     ctx.restore();
   }
   if (game && state !== 'title' && game.flagD > 400) drawFlag(P.x + 10 + game.flagD - game.dist, game.flagPassed);
+  if (game && state !== 'title') { const g = game;
+    drawMile(P.x + 10 + g.nextMile * 12 - g.dist, g.nextMile, -1, false);
+    if (g.mileD) drawMile(P.x + 10 + g.mileD - g.dist, g.mileD / 12, time - g.mileT, g.mileTorn); }
   if (game && state !== 'title') { for (const o of obstacles) { cur = o; drawObs(o); } for (const it of items) { cur = it; drawItem(it); } cur = null; }
   // Margarete
   const pose = playerPose();
